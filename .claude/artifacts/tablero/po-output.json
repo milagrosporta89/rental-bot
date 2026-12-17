@@ -1,0 +1,147 @@
+{
+  "_nota": "1ra versión (2026-12-17). Parte de explore.md aprobado por Mili con sus respuestas: alquiler largo = estadía de 28 noches o más (regla, sin hardcodear la reserva 57); meta = USD 1.500 limpios por casa sin importar corto/largo → 5 casas = USD 7.500/mes. Vista de solo lectura, global (sin desglose por casa), sin equivalente en el bot.",
+  "user_stories": [
+    {
+      "id": "US-01",
+      "as_a": "administrador",
+      "i_want": "ver en una sola pantalla el resultado económico del mes elegido (facturado, cobrado, gastos, resultado y margen)",
+      "so_that": "sepa si el negocio está ganando plata ese mes sin armar la cuenta a mano",
+      "acceptance_criteria": [
+        "Hay un tab 'Tablero' en NavTabs que lleva a la vista; queda protegida por el login como el resto.",
+        "Por defecto muestra el mes en curso; se puede elegir cualquier mes desde julio 2026 hasta el mes en curso + 3.",
+        "Muestra Facturado como número principal y Cobrado al lado, más Gastos, Resultado (USD) y Margen (%).",
+        "El facturado del alquiler largo se muestra también como línea aparte ('de los cuales alquiler largo: USD X').",
+        "Todos los montos en USD, sin decimales, con separador de miles.",
+        "Con datos de prod, la suma jul–dic del facturado devengado coincide (±1 USD por redondeo) con la suma de monto_total_usd de las confirmadas que caen dentro del período más el prorrateo del alquiler largo."
+      ]
+    },
+    {
+      "id": "US-02",
+      "as_a": "administrador",
+      "i_want": "ver cuánto llevamos del objetivo de USD 7.500 de resultado del mes",
+      "so_that": "sepa si vamos camino a los USD 1.500 limpios por casa",
+      "acceptance_criteria": [
+        "Muestra Resultado del mes vs meta USD 7.500 con barra de avance y % (puede superar 100% o ser negativo).",
+        "Muestra también el promedio mensual de resultado desde julio 2026 hasta el mes elegido vs la misma meta.",
+        "Muestra cuánto falta en USD para la meta del mes (0 si ya se alcanzó)."
+      ]
+    },
+    {
+      "id": "US-03",
+      "as_a": "administrador",
+      "i_want": "ver los indicadores operativos del mes: ocupación, tarifa promedio, ingreso por noche disponible y estadía mediana",
+      "so_that": "entienda si el resultado viene por precio o por volumen",
+      "acceptance_criteria": [
+        "Muestra Ocupación %, noches ocupadas / noches disponibles (ej. '27 de 124 noches'), Tarifa promedio por noche, Ingreso por noche disponible y Estadía mediana en noches.",
+        "Ninguno de estos indicadores incluye al alquiler largo (ver business_rules).",
+        "Con datos de prod, jul–dic da 159 noches cortas, mediana 3 y ocupación ~17%."
+      ]
+    },
+    {
+      "id": "US-04",
+      "as_a": "administrador",
+      "i_want": "ver la estructura de costos: gasto fijo mensual, fijo por noche ocupada, costo de una estadía típica y ocupación de equilibrio",
+      "so_that": "sepa cuánto me cuesta mantener las casas abiertas y a partir de qué ocupación empiezo a ganar",
+      "acceptance_criteria": [
+        "Muestra Gasto fijo del mes, Gasto variable del mes, Fijo por noche ocupada, Costo por estadía típica y Ocupación de equilibrio %.",
+        "Si un indicador no se puede calcular (división por cero, sin noches o tarifa ≤ variable por noche) muestra '—', nunca NaN/Infinity."
+      ]
+    },
+    {
+      "id": "US-05",
+      "as_a": "administrador",
+      "i_want": "ver lo reservado a futuro y lo que queda por cobrar",
+      "so_that": "anticipe los próximos meses y persiga las deudas",
+      "acceptance_criteria": [
+        "Muestra noches y USD confirmados para los próximos 30, 60 y 90 días contados desde hoy (independiente del mes elegido).",
+        "Muestra Por cobrar separado en: deuda (saldos de estadías terminadas) y a cobrar de estadías en curso o futuras.",
+        "La deuda lista cada reserva con saldo (huésped, fechas, saldo USD) para poder identificarla."
+      ]
+    },
+    {
+      "id": "US-06",
+      "as_a": "administrador",
+      "i_want": "ver la evolución mes a mes desde julio 2026 en gráficos",
+      "so_that": "detecte tendencias y estacionalidad",
+      "acceptance_criteria": [
+        "Gráfico 1: barras facturado vs gastos por mes + línea de resultado + línea horizontal de meta 7.500.",
+        "Gráfico 2: ocupación % por mes con la ocupación de equilibrio de cada mes.",
+        "Gráfico 3: gastos por rubro apilados por mes, agrupando visualmente fijos y variables.",
+        "Rango: julio 2026 hasta el mes en curso (los meses futuros no se grafican, solo aparecen en 'reservado a futuro').",
+        "Gráficos con SVG/CSS propio, sin librería nueva."
+      ]
+    },
+    {
+      "id": "US-07",
+      "as_a": "administrador",
+      "i_want": "ver alertas de datos sospechosos que pueden estar distorsionando los números",
+      "so_that": "los corrija en Gastos/Ingresos/Reservas y confíe en el tablero",
+      "acceptance_criteria": [
+        "Bloque 'Alertas de datos' con un ítem por hallazgo (tipo, fecha, monto, categoría o reserva) y link a la pantalla donde se corrige.",
+        "Si no hay alertas, el bloque dice 'Sin alertas'.",
+        "Las alertas no modifican los números: los datos se toman tal cual están cargados."
+      ]
+    }
+  ],
+  "form_fields": [
+    {
+      "name": "mes",
+      "type": "select",
+      "required": true,
+      "validation": "Formato YYYY-MM (reusar components/ui/mes-picker). Mínimo 2026-07 (INICIO_CONTABILIDAD de lib/cuentaPaola.ts); máximo mes en curso + 3. Valor fuera de rango o inválido (ej. por querystring) → se usa el mes en curso. Default: mes en curso.",
+      "source_in_bot": "N/A"
+    }
+  ],
+  "business_rules": [
+    "PERÍODO: todo el tablero arranca en INICIO_CONTABILIDAD = '2026-07-01' (reusar la constante de lib/cuentaPaola.ts, no duplicarla). Datos anteriores se ignoran.",
+    "RESERVAS QUE CUENTAN: solo estado_reserva = 'confirmada'. Tentativas y canceladas no suman a facturado, noches, ocupación, tarifa, mediana, reservado a futuro ni por cobrar.",
+    "NOCHES DE UNA RESERVA: las noches son cada fecha d con fecha_entrada ≤ d < fecha_salida (la noche del check-out no cuenta). Fechas vienen DD/MM/YYYY → convertir con toISO de lib/dates.ts. Se usa calcularNoches(entrada, salida) como fuente; cantidad_noches guardada es solo referencia.",
+    "TARIFA DIARIA DE UNA RESERVA = monto_total_usd / noches de la reserva.",
+    "FACTURADO (devengado por noche) del mes M = Σ sobre reservas confirmadas de (tarifa diaria × noches de la reserva que caen dentro de M). Una estadía 30/12–03/01 aporta 2 noches a diciembre y 2 a enero. Incluye el alquiler largo.",
+    "ALQUILER LARGO: una reserva confirmada con noches ≥ 28 es alquiler largo (regla, no se hardcodea la reserva 57). Su facturado se devenga por noche igual que las demás y se muestra además como línea aparte. Se EXCLUYE de: noches ocupadas, ocupación, tarifa promedio, ingreso por noche disponible, estadía mediana y equilibrio. Mientras dura, su casa NO cuenta como disponible.",
+    "COBRADO del mes M = Σ ingresos.monto_usd con fecha en M (fecha de pago, todos los tipo_movimiento). monto_usd null → no suma y genera alerta.",
+    "GASTOS del mes M = Σ gastos.monto_usd con fecha en M, tal cual están cargados (no se deduplican). monto_usd null → no suma y genera alerta.",
+    "RESULTADO del mes = Facturado − Gastos. MARGEN % = Resultado / Facturado × 100; si Facturado = 0 → '—'.",
+    "META: USD 1.500 de resultado por casa por mes, sin importar corto o largo → 5 casas = USD 7.500/mes de resultado global. Avance % = Resultado del mes / 7.500. Faltante = max(0, 7.500 − Resultado). Promedio acumulado = Σ Resultado (jul-2026..M) / cantidad de meses en ese rango, vs 7.500.",
+    "CASAS: el negocio tiene 5 casas (constante). El tablero no depende del formato del campo casa ('Casa N' vs 'N'): solo necesita identificar qué casa está en alquiler largo para no contarla disponible, por eso usar casaId() de lib/calendar.ts si hace falta normalizar.",
+    "NOCHES DISPONIBLES del mes M = días de M × 5 − noches de M ocupadas por alquileres largos. Los bloqueos (tabla bloqueos) NO restan disponibilidad.",
+    "NOCHES OCUPADAS del mes M = noches de M de reservas confirmadas que NO son alquiler largo.",
+    "OCUPACIÓN % = noches ocupadas / noches disponibles × 100.",
+    "TARIFA PROMEDIO POR NOCHE = facturado de M sin alquiler largo / noches ocupadas de M.",
+    "INGRESO POR NOCHE DISPONIBLE = facturado de M sin alquiler largo / noches disponibles de M.",
+    "ESTADÍA MEDIANA = mediana de noches (estadía completa) de las reservas confirmadas no-largas cuya fecha_entrada cae en M. Sin reservas → '—'.",
+    "CLASIFICACIÓN DE GASTOS: FIJOS = expensas, luz, gas, internet, jardinero, marketing, impuestos, mantenimiento, otro. VARIABLES = limpieza, lavanderia, comision. Una categoría desconocida (no presente en CategoriaGasto) se trata como fija y genera alerta.",
+    "GASTO FIJO MENSUAL = Σ gastos fijos del mes M. GASTO VARIABLE = Σ gastos variables del mes M.",
+    "FIJO POR NOCHE OCUPADA = gasto fijo de M / noches ocupadas de M.",
+    "VARIABLE POR NOCHE = gasto variable de M / noches ocupadas de M. VARIABLE POR ESTADÍA = gasto variable de M / cantidad de reservas confirmadas no-largas con entrada en M.",
+    "COSTO POR ESTADÍA TÍPICA = fijo por noche ocupada × estadía mediana + variable por estadía.",
+    "OCUPACIÓN DE EQUILIBRIO % = (gasto fijo de M / (tarifa promedio − variable por noche)) / noches disponibles de M × 100. Si tarifa promedio ≤ variable por noche o faltan noches → '—'.",
+    "Nota sobre comisión: se toma como gasto variable por fecha tal cual está cargada (mensual hasta jun, por reserva desde nov); no se recalcula.",
+    "RESERVADO A FUTURO (30/60/90 días): ventana [mañana, hoy + N días]. Noches = noches de reservas confirmadas que caen en la ventana (incluye alquiler largo, mostrado aparte). USD = devengado por noche de esas noches. Fecha 'hoy' con hoyISO() de lib/dates.ts.",
+    "POR COBRAR: reservas confirmadas con saldo_usd > 0. DEUDA = las terminadas (esTerminada de lib/dates.ts, fecha_salida ≤ hoy). A COBRAR = en curso o futuras. No depende del mes elegido.",
+    "MESES INCLUIDOS EN GRÁFICOS: de 2026-07 al mes en curso inclusive. El mes en curso se calcula con todas sus noches confirmadas (pasadas y futuras del mes) y se marca como 'mes en curso'.",
+    "ALERTA 1 — gasto posiblemente duplicado: dos o más gastos con misma fecha + mismo monto_usd + misma categoría.",
+    "ALERTA 2 — recurrente repetido: dos o más gastos de la misma categoría fija (expensas, internet, luz, gas, jardinero) con el mismo monto_usd dentro del mismo mes calendario.",
+    "ALERTA 3 — mes sin recurrente: un mes cerrado (anterior al en curso) desde 2026-07 sin ningún gasto de expensas o sin ningún gasto de internet.",
+    "ALERTA 4 — adelanto sin resolver: ingreso con tipo_movimiento = 'adelanto' cuya reserva está cancelada y resolucion_cancelacion es null.",
+    "ALERTA 5 — monto sin USD: gasto o ingreso desde 2026-07 con monto_usd null (no se suma en el tablero).",
+    "ALERTA 6 — categoría de gasto desconocida (fuera de CategoriaGasto).",
+    "Las alertas se calculan sobre todo el período desde 2026-07 (no solo el mes elegido), y cada una enlaza a /gastos, /pagos o la reserva correspondiente.",
+    "SOLO LECTURA: el tablero no escribe en ninguna tabla. Lectura con admin client siguiendo el patrón de api/gastos-data e ingresos-data (o server component que lea directo). No requiere migración.",
+    "REDONDEO: cálculos en precisión completa, se redondea solo al mostrar (USD a entero, % a 0 decimales, mediana a 1 decimal si no es entera)."
+  ],
+  "out_of_scope": [
+    "Rendimiento o indicadores por casa (Mili pidió explícitamente el negocio global; además los gastos no tienen casa).",
+    "Cruce con iCal de AlquilerArgentina / Airbnb u otras fuentes externas de disponibilidad.",
+    "Corregir, deduplicar o editar datos desde el tablero (las alertas solo informan y enlazan).",
+    "Datos anteriores a julio 2026 (migración sin reservas/casas confiables) y comparación interanual.",
+    "Proyecciones/simulaciones (ej. 'qué ocupación necesito en enero'), tasación de casas.",
+    "Exportar a PDF/Excel, envío automático por WhatsApp o mail.",
+    "Bloqueos restando disponibilidad.",
+    "Recalcular la comisión de Paola o prorratear fijos por casa.",
+    "Rango de fechas libre (solo selector de mes).",
+    "Librería de gráficos nueva (se hace con SVG/CSS).",
+    "Configurar la meta o la clasificación fijo/variable desde la UI (quedan como constantes en código).",
+    "Equivalente en el bot de WhatsApp."
+  ]
+}
