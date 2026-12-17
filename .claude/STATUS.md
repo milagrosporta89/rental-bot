@@ -4,6 +4,12 @@ Entradas nuevas arriba. No se borran las viejas.
 
 ---
 
+## 2026-12-17 — tablero (revisión PO + Designer) · Rama: `claude/intelligent-albattani-2a0ul2`
+
+Developer frenado por Mili antes de escribir código: "No me sirve pestañas por mes. Me interesa el promedio para compensar los meses buenos de los malos." PO revisado a v2 (commit 9e6f55b) y Designer a v2 (commit b0fe862): el tablero pasa de mes elegido a período (default jul 2026 → mes en curso, atajos 6/12 meses, Desde/Hasta) con promedio mensual + total del período, meta como promedio vs USD 7.500/mes, gráficos con línea de promedio y switch "Incluir proyección" (hasta 3 meses futuros con lo ya reservado). Esperando aprobación de Mili para pasar a Developer.
+
+---
+
 ## 2026-12-17 — tablero (Designer) · Rama: `claude/intelligent-albattani-2a0ul2`
 
 PO aprobado por Mili. Fase Designer completada → `.claude/artifacts/tablero/designer-output.json` (commit 77a79d9): página única `/tablero` con `?mes=`, secciones Resultado+meta → Operación → Costos → Lo que viene → Gráficos SVG → Alertas; un fetch a `/api/tablero-data` + cálculos en `lib/tablero.ts`; componentes nuevos solo `KpiCard` y 3 gráficos. Esperando aprobación de Mili para pasar a Developer.
