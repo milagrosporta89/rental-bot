@@ -4,6 +4,12 @@ Entradas nuevas arriba. No se borran las viejas.
 
 ---
 
+## 2026-12-17 — tablero (Developer) · Rama: `claude/intelligent-albattani-2a0ul2`
+
+Implementado según explore + PO v2 + Designer v2: `/tablero` (tab primero en NavTabs), `GET /api/tablero-data` (solo SELECT de reservas/ingresos/gastos), cálculos puros en `src/lib/tablero.ts` y componentes en `src/components/tablero/` (PeriodoSelector, KpiCard, Resultado+Meta, Operación, Costos, Lo que viene, Mes a mes con 3 gráficos SVG propios, Alertas). Sin dependencias nuevas, sin migración, nada escrito en Supabase. Validado contra prod (solo lectura, 17/12) jul–dic: 45 estadías cortas, 159 noches, mediana 3, gastos USD 20.231 (fijos 16.440); facturado devengado USD 32.818 (5.470/mes), resultado 12.588 (2.098/mes, 28% de la meta 7.500). Facturado menor que el análisis por fecha de entrada (30.999 + 3.076) por USD 1.257: las reservas 38 y 41 (30–31/12 → 03/01) devengan 2 noches cada una en enero. Ocupación 19% (159/859) y no ~17%: la regla del PO descuenta de las disponibles las noches de Casa 5 en alquiler largo (920 − 61). `npm run build` OK; `npm run lint` sin errores nuevos (23 problemas previos en otros archivos). Esperando revisión de Mili en el preview de Vercel.
+
+---
+
 ## 2026-12-17 — tablero (revisión PO + Designer) · Rama: `claude/intelligent-albattani-2a0ul2`
 
 Developer frenado por Mili antes de escribir código: "No me sirve pestañas por mes. Me interesa el promedio para compensar los meses buenos de los malos." PO revisado a v2 (commit 9e6f55b) y Designer a v2 (commit b0fe862): el tablero pasa de mes elegido a período (default jul 2026 → mes en curso, atajos 6/12 meses, Desde/Hasta) con promedio mensual + total del período, meta como promedio vs USD 7.500/mes, gráficos con línea de promedio y switch "Incluir proyección" (hasta 3 meses futuros con lo ya reservado). Esperando aprobación de Mili para pasar a Developer.

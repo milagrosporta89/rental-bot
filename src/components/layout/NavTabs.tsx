@@ -7,6 +7,7 @@ import { ArrowUpRight, LogOut, Menu, X } from 'lucide-react'
 import { logout } from '@/app/login/actions'
 
 const tabs = [
+  { label: 'Tablero', href: '/tablero' },
   { label: 'Calendario', href: '/calendario' },
   { label: 'Reservas', href: '/reservas' },
   { label: 'Ingresos', href: '/ingresos' },
