@@ -1,32 +1,46 @@
 {
-  "_nota": "1ra versión (2026-12-17). Parte de po-output.json (aprobado por Mili, US-01..US-07). Vista única de solo lectura en /tablero, global (sin desglose por casa). Sin formularios: el único input es el mes (MesPicker). No hay librería de gráficos: 3 gráficos en SVG inline con viewBox, sin dependencias nuevas. Jerarquía pedida: 1) resultado y meta, 2) operación, 3) costos, 4) futuro/pendientes, 5) evolución (gráficos), 6) alertas.",
+  "_nota": "v2 (2026-12-17). Parte de po-output.json v2 (US-01..US-07): el eje del tablero es un PERÍODO (rango de meses) y todos los montos se muestran como promedio mensual con el total del período al lado. Vista única de solo lectura en /tablero, global (sin desglose por casa). Único input: el selector de período (presets + Desde/Hasta + 'Incluir proyección'). Sin librería de gráficos: 3 gráficos en SVG inline con viewBox, sin dependencias nuevas. Jerarquía: 1) resultado promedio y meta, 2) operación, 3) costos, 4) futuro/pendientes, 5) mes a mes (gráficos, contexto), 6) alertas.",
+  "changelog": [
+    {
+      "version": 1,
+      "fecha": "2026-12-17",
+      "cambio": "Versión inicial basada en PO v1: eje = un mes elegido con MesPicker y ?mes=YYYY-MM; KPIs del mes; MetaCard con resultado del mes + promedio acumulado secundario; gráficos jul-2026..mes en curso con el mes elegido resaltado y clic en barra que seleccionaba el mes."
+    },
+    {
+      "version": 2,
+      "fecha": "2026-12-17",
+      "cambio": "Se reemplaza el selector de mes por PeriodoSelector (chips de presets 'Desde julio 2026' / 'Últimos 6 meses' / 'Últimos 12 meses' + dos MesPicker Desde/Hasta + checkbox 'Incluir proyección'). URL: ?desde=YYYY-MM&hasta=YYYY-MM&proy=1 en vez de ?mes=. Encabezado con leyenda del período ('Jul 2026 – Dic 2026 · promedio de 6 meses') y aviso amber de mes en curso incompleto. KpiCard pasa a mostrar 'USD X / mes' grande + 'Total del período USD Y' chico en cada monto. MetaCard: resultado PROMEDIO vs USD 7.500/mes, falta por mes y en el período; con proyección, dos barras (real / con proyección). Gráficos: meses del período, línea horizontal de promedio del período en cada uno, mes en curso con opacidad 60% y meses proyectados con barras rayadas (pattern SVG) + chip 'proyección'; se saca el clic que seleccionaba mes (solo tooltip). Se conserva todo lo demás de v1 (jerarquía, estados de carga/vacío/error, mobile, paleta, reuso de componentes, alertas, Lo que viene).",
+      "motivo": "Pedido de Mili, textual: \"No me sirve pestañas por mes. Me interesa el promedio para compensar los meses buenos de los malos. Por mes no me da ese dato.\" (PO v2)."
+    }
+  ],
   "_notas_de_reuso": [
     "Navegación: se agrega { label: 'Tablero', href: '/tablero' } al array `tabs` de components/layout/NavTabs.tsx (primer lugar, antes de 'Calendario'). Desktop y menú hamburguesa mobile salen solos del mismo array (POLITICAS: header mobile = hamburguesa).",
-    "Selector de mes: components/ui/mes-picker.tsx tal cual, cableado igual que en GastosTable/IngresosTable (label=mesLabel(mes), isMonthEnabled limita a 2026-07 .. mes en curso + 3). El mes vive en el querystring ?mes=YYYY-MM (useSearchParams + router.replace) para que se pueda compartir/recargar; inválido o fuera de rango → mes en curso (ver validations_per_step).",
+    "Selector de período: dos instancias de components/ui/mes-picker.tsx tal cual (una 'Desde', otra 'Hasta'), cada una con su label chico arriba; isMonthEnabled limita Desde a [2026-07, hasta] y Hasta a [desde, mes en curso]. No se toca MesPicker. Presets como chips con Button (components/ui/button.tsx) size='sm': activo variant='default' (indigo), inactivos variant='outline'. 'Incluir proyección' = <label> + <input type='checkbox' className='accent-indigo-600'> igual que en gastos/FiltrosModal.tsx (no existe componente Switch y no se crea uno).",
+    "Período en el querystring ?desde=YYYY-MM&hasta=YYYY-MM&proy=1 (useSearchParams + router.replace) para que se pueda compartir/recargar; inválido o fuera de rango → defaults (ver validations_per_step). El preset no va a la URL: se deduce de desde/hasta.",
     "Estructura de página, estado de carga y error: mismo patrón que app/cuenta-paola/page.tsx — client component, fetch único a /api/tablero-data (patrón de api/gastos-data / cuenta-paola-data con admin client, solo SELECT de reservas, ingresos y gastos desde INICIO_CONTABILIDAD), Loader2 + 'Cargando…' centrado, caja amber-50 con AlertTriangle para error.",
-    "Cálculos: funciones puras en un solo archivo lib/tablero.ts (devengado por noche, ocupación, mediana, equilibrio, alertas) a partir de las filas crudas; cambiar de mes recalcula en el cliente sin volver a pedir datos. Reusa toISO, mesLabel, calcularNoches, hoyISO, esTerminada (lib/dates.ts), INICIO_CONTABILIDAD (lib/cuentaPaola.ts), CATEGORIA_GASTO_LABEL / CategoriaGasto (lib/types.ts).",
-    "Tarjetas de indicador: se reusa el look de components/cuenta-paola/TotalCard.tsx (bg-slate-50 rounded-xl border-slate-200 px-5 py-4, título text-xs text-slate-400, valor text-xl font-semibold tabular-nums text-slate-800, detalle con border-t). TotalCard está atado a Moneda/ARS; el tablero es solo USD, así que se crea un único componente KpiCard (valor ya formateado como string + subtítulo opcional) en components/tablero/ en lugar de forzar TotalCard. No se toca TotalCard.",
-    "Formato: formatUSD de lib/utils.ts para todo monto (USD sin decimales, separador es-AR; usa Math.ceil, se acepta ±1 USD vs. el criterio de PO). Porcentajes: `${Math.round(x)}%`. Indicador no calculable → '—' (mismo símbolo que formatUSD(null)).",
+    "Cálculos: funciones puras en un solo archivo lib/tablero.ts a partir de las filas crudas; cambiar de período o el toggle recalcula en el cliente sin volver a pedir datos. Reusa toISO, mesLabel, calcularNoches, hoyISO, esTerminada (lib/dates.ts), INICIO_CONTABILIDAD (lib/cuentaPaola.ts), CATEGORIA_GASTO_LABEL / CategoriaGasto (lib/types.ts).",
+    "Tarjetas de indicador: se reusa el look de components/cuenta-paola/TotalCard.tsx (bg-slate-50 rounded-xl border-slate-200 px-5 py-4, título text-xs text-slate-400, valor text-xl font-semibold tabular-nums text-slate-800, detalle con border-t). TotalCard está atado a Moneda/ARS; el tablero es solo USD, así que se crea un único componente KpiCard en components/tablero/ en lugar de forzar TotalCard. No se toca TotalCard.",
+    "Formato: formatUSD de lib/utils.ts para todo monto (USD sin decimales, separador es-AR; usa Math.ceil, se acepta ±1 USD vs. el criterio de PO). Montos promedio con sufijo ' / mes' (text-sm font-normal text-slate-400). Porcentajes: `${Math.round(x)}%`. Indicador no calculable → '—' (mismo símbolo que formatUSD(null)).",
     "Listas (deuda por cobrar, alertas): patrón fila simple de TablaMovimientos/PagosSection (divide-y, text-sm, sin menú de acciones), dentro de tarjeta blanca bg-white border-slate-200 rounded-xl como las tablas de Gastos/Ingresos.",
-    "Paleta: la que ya usa la app (slate neutro + indigo-600 como acento, emerald para positivo, red-500 para negativo, amber para avisos). design-system/temporalias/MASTER.md propone teal/naranja pero la app real no lo usa; se sigue la app, no el MASTER.",
+    "Paleta: la que ya usa la app (slate neutro + indigo-600 como acento, emerald para positivo, red-500 para negativo, amber para avisos y meta). design-system/temporalias/MASTER.md propone teal/naranja pero la app real no lo usa; se sigue la app, no el MASTER.",
     "Links de corrección (alertas / deuda): gasto → /gastos/nuevo?edit=<id> (ya soportado por GastoWizard); ingreso → /reservas/<id_reserva> (ahí está PagosSection); reserva → /reservas/<id>; mes sin recurrente → /gastos. PO dice '/pagos' pero esa ruta no existe: los pagos se editan desde /reservas/<id> e /ingresos."
   ],
   "layout": {
     "ruta": "/tablero (app/tablero/page.tsx)",
     "contenedor": "Mismo ancho/padding que las otras páginas: px-4 md:px-6 py-4 md:py-6, max-w-6xl mx-auto, secciones separadas con space-y-6. Cada sección lleva un título h2 text-sm font-semibold text-slate-700 + subtítulo opcional text-xs text-slate-400.",
     "orden_de_secciones": [
-      "1. Encabezado: h1 'Tablero' + MesPicker (a la derecha en sm+, debajo del título en mobile) + chip 'mes en curso' (bg-indigo-50 text-indigo-700 text-xs) si el mes elegido es el actual, o 'mes futuro — solo reservado' si es posterior.",
-      "2. ResultadoSection (hero): Facturado grande + Cobrado al lado, Gastos, Resultado, Margen; MetaCard.",
-      "3. OperacionSection: Ocupación, Tarifa promedio, Ingreso por noche disponible, Estadía mediana.",
-      "4. CostosSection: Gasto fijo, Gasto variable, Fijo por noche ocupada, Costo por estadía típica, Ocupación de equilibrio.",
-      "5. FuturoSection: Reservado 30/60/90 días + Por cobrar (deuda con lista / a cobrar).",
-      "6. EvolucionSection: 3 gráficos (Facturado vs gastos + resultado + meta; Ocupación vs equilibrio; Gastos por rubro).",
+      "1. Encabezado: h1 'Tablero' + PeriodoSelector (presets, Desde/Hasta, Incluir proyección). Debajo, leyenda del período text-sm text-slate-500: 'Jul 2026 – Dic 2026 · promedio de 6 meses' (+ ' · incluye 2 meses proyectados' si aplica). Si el período incluye el mes en curso: aviso chico bg-amber-50 text-amber-800 text-xs con AlertTriangle 'Dic en curso: cuenta como mes entero y sus gastos pueden estar incompletos'. Link 'N alertas de datos ↓' si hay alertas.",
+      "2. ResultadoSection (hero): Facturado promedio/mes grande + Cobrado promedio/mes al lado, Gastos, Resultado, Margen; cada monto con 'Total del período' chico; MetaCard.",
+      "3. OperacionSection: Ocupación, Tarifa promedio, Ingreso por noche disponible, Estadía mediana (todo del período, solo meses reales).",
+      "4. CostosSection: Gasto fijo promedio/mes, Gasto variable promedio/mes, Fijo por noche ocupada, Costo por estadía típica, Ocupación de equilibrio.",
+      "5. FuturoSection: Reservado 30/60/90 días + Por cobrar (deuda con lista / a cobrar). Independiente del período.",
+      "6. EvolucionSection 'Mes a mes': 3 gráficos de los meses del período con línea de promedio del período (contexto, no filtro).",
       "7. AlertasSection: lista de alertas de datos o 'Sin alertas'."
     ],
     "responsive": {
       "politica": "Breakpoints estándar de Tailwind (POLITICAS → UX/responsive). Tipografía mobile ya agrandada globalmente por globals.css; no se agregan tamaños especiales.",
-      "base_<640": "Todo a 1 columna. Hero: Facturado ocupa todo el ancho; Cobrado / Gastos / Resultado / Margen en grid-cols-2. Operación y Costos en grid-cols-2 (tarjetas chicas, valor + label). Reservado 30/60/90 como 3 filas de una lista, no 3 columnas. Gráficos al 100% del ancho con altura fija (h-48); si hay más de 8 meses, el SVG toma min-width = meses × 48px dentro de overflow-x-auto (POLITICAS: el scroll horizontal alcanza). Lista de deuda: cada reserva en 2 líneas (huésped + saldo / fechas).",
-      "sm_640": "Encabezado en una fila (título izquierda, MesPicker derecha). Operación grid-cols-2, Costos grid-cols-2.",
+      "base_<640": "Todo a 1 columna. PeriodoSelector apilado: fila de chips de presets con overflow-x-auto (sin wrap), debajo Desde y Hasta en grid-cols-2, debajo el checkbox 'Incluir proyección'. Hero: Facturado ocupa todo el ancho (promedio grande, total del período en el renglón de abajo); Cobrado / Gastos / Resultado / Margen en grid-cols-2 con el total del período en su propio renglón text-xs debajo del promedio. Operación y Costos en grid-cols-2. Reservado 30/60/90 como 3 filas de una lista. Gráficos al 100% del ancho con altura fija (h-48); si hay más de 8 meses, el SVG toma min-width = meses × 48px dentro de overflow-x-auto (POLITICAS: el scroll horizontal alcanza). Lista de deuda: cada reserva en 2 líneas (huésped + saldo / fechas).",
+      "sm_640": "Encabezado: título a la izquierda, PeriodoSelector a la derecha en una fila (chips | Desde – Hasta | checkbox), con wrap si no entra. En KpiCard el total del período va al lado del promedio (misma línea, baseline). Operación grid-cols-2, Costos grid-cols-2.",
       "lg_1024": "Hero: grid-cols-3 — tarjeta grande Facturado/Cobrado (col-span-2, con Gastos/Resultado/Margen abajo en 3 columnas) + MetaCard (col-span-1). Operación grid-cols-4. Costos grid-cols-5 (o 3+2). Futuro: grid-cols-2 (Reservado | Por cobrar). Gráficos: el 1 a todo el ancho; 2 y 3 lado a lado (grid-cols-2)."
     }
   },
@@ -34,23 +48,24 @@
     {
       "step": 1,
       "screen": "Tablero — carga",
-      "fields_shown": ["Encabezado con título y MesPicker deshabilitado", "Loader2 + 'Cargando…'"],
-      "user_action": "Entra desde el tab 'Tablero' (o /tablero?mes=YYYY-MM). La página hace un solo fetch a /api/tablero-data.",
+      "fields_shown": ["Encabezado con título y PeriodoSelector deshabilitado", "Loader2 + 'Cargando…'"],
+      "user_action": "Entra desde el tab 'Tablero' (o /tablero?desde=YYYY-MM&hasta=YYYY-MM[&proy=1]). La página hace un solo fetch a /api/tablero-data.",
       "next_step": 2
     },
     {
       "step": 2,
-      "screen": "Tablero — mes elegido",
+      "screen": "Tablero — período elegido",
       "fields_shown": [
-        "ResultadoSection: Facturado (principal) | Cobrado | Gastos | Resultado | Margen % | línea 'de los cuales alquiler largo: USD X' (solo si X > 0)",
-        "MetaCard: Resultado del mes vs USD 7.500 (barra + %), Falta USD X, Promedio jul-2026..mes vs USD 7.500 (barra + %)",
-        "OperacionSection: Ocupación % ('27 de 124 noches'), Tarifa promedio/noche, Ingreso por noche disponible, Estadía mediana",
-        "CostosSection: Gasto fijo, Gasto variable, Fijo por noche ocupada, Costo por estadía típica, Ocupación de equilibrio %",
-        "FuturoSection: próximos 30/60/90 días (noches + USD, alquiler largo aparte) — independiente del mes elegido; Por cobrar: Deuda (total + lista) y A cobrar (total)",
-        "EvolucionSection: 3 gráficos jul-2026..mes en curso, con el mes elegido resaltado",
+        "Encabezado: PeriodoSelector + 'Jul 2026 – Dic 2026 · promedio de 6 meses' + aviso de mes en curso incompleto (si aplica)",
+        "ResultadoSection: Facturado USD X / mes (principal, total del período al lado) | Cobrado / mes | Gastos / mes | Resultado / mes | Margen % del período | 'de los cuales alquiler largo: USD X / mes' (solo si X > 0)",
+        "MetaCard: Resultado promedio vs USD 7.500 / mes (barra + %), 'Falta USD X / mes · USD Y en el período'; con proyección, segunda barra 'Con proyección'",
+        "OperacionSection: Ocupación % ('159 de N noches'), Tarifa promedio/noche, Ingreso por noche disponible, Estadía mediana ('3 noches · de 45 estadías')",
+        "CostosSection: Gasto fijo / mes, Gasto variable / mes, Fijo por noche ocupada, Costo por estadía típica, Ocupación de equilibrio %",
+        "FuturoSection: próximos 30/60/90 días (noches + USD, alquiler largo aparte) — independiente del período; Por cobrar: Deuda (total + lista) y A cobrar (total)",
+        "EvolucionSection 'Mes a mes': 3 gráficos de los meses del período con línea de promedio; mes en curso y meses proyectados marcados",
         "AlertasSection: ítems o 'Sin alertas'"
       ],
-      "user_action": "Lee. Puede (a) cambiar de mes con MesPicker → vuelve a 2 recalculando en el cliente, sin loader; (b) tocar una reserva de la deuda → /reservas/<id>; (c) tocar una alerta → pantalla donde se corrige; (d) tocar una barra de un gráfico → cambia el mes elegido a ese mes.",
+      "user_action": "Lee. Puede (a) tocar un preset, cambiar Desde/Hasta con MesPicker o prender/apagar 'Incluir proyección' → vuelve a 2 recalculando en el cliente, sin loader; (b) tocar una reserva de la deuda → /reservas/<id>; (c) tocar una alerta → pantalla donde se corrige; (d) pasar el mouse / tocar un mes de un gráfico → solo tooltip con los valores del mes (NO cambia el período).",
       "next_step": 2
     },
     {
@@ -64,105 +79,119 @@
   "component_tree": [
     {
       "component": "TableroPage (app/tablero/page.tsx, 'use client')",
-      "children": ["MesPicker", "ResultadoSection", "OperacionSection", "CostosSection", "FuturoSection", "EvolucionSection", "AlertasSection"],
+      "children": ["PeriodoSelector", "ResultadoSection", "OperacionSection", "CostosSection", "FuturoSection", "EvolucionSection", "AlertasSection"],
       "props": [],
       "states": ["loading", "error", "success"],
-      "notes": "Estado: datos crudos (reservas, ingresos, gastos), cargando, error. Mes desde ?mes. Calcula con lib/tablero.ts: indicadoresMes(datos, mes), serieMensual(datos) (jul-2026..mes en curso), futuro(datos, hoy), porCobrar(datos, hoy), alertas(datos, hoy). Envuelto en <Suspense> si useSearchParams lo exige en esta versión de Next (revisar node_modules/next/dist/docs antes de implementar)."
+      "notes": "Estado: datos crudos (reservas, ingresos, gastos), cargando, error. Período desde ?desde, ?hasta, ?proy. Calcula con lib/tablero.ts: indicadoresPeriodo(datos, desde, hasta, proyeccion) → { meses, mesesReales, mesesProyectados, totales, promedios, promediosConProyeccion?, ratios }, serieMensual(datos, meses) (una fila por mes del período, con flag enCurso/proyectado), futuro(datos, hoy), porCobrar(datos, hoy), alertas(datos, hoy). Envuelto en <Suspense> si useSearchParams lo exige en esta versión de Next (revisar node_modules/next/dist/docs antes de implementar)."
     },
     {
-      "component": "MesPicker (components/ui/mes-picker.tsx, existente)",
+      "component": "PeriodoSelector (components/tablero/PeriodoSelector.tsx, nuevo)",
+      "children": ["Button ×3 (presets)", "MesPicker ×2 (Desde, Hasta)", "checkbox 'Incluir proyección'"],
+      "props": ["desde: string (YYYY-MM)", "hasta: string (YYYY-MM)", "proyeccion: boolean", "mesActual: string", "onChange({ desde, hasta, proyeccion }) → router.replace(`?desde=…&hasta=…[&proy=1]`)", "disabled?: boolean (durante la carga)"],
+      "states": ["preset activo (chip indigo)", "rango manual (ningún chip activo)", "proyección deshabilitada (hasta < mes en curso)", "proyección activa", "proyección activa sin meses futuros con reservas (texto 'No hay reservas confirmadas en los próximos 3 meses')"],
+      "notes": "Presets: 'Desde julio 2026' (2026-07 .. mes en curso, default), 'Últimos 6 meses' (mes en curso − 5 .. mes en curso), 'Últimos 12 meses' (mes en curso − 11 .. mes en curso); si el inicio cae antes de 2026-07 se recorta (hoy 'Últimos 12' = 'Desde julio 2026': ambos chips quedan activos a la vez, se acepta). Cada MesPicker con label chico arriba (text-xs text-slate-400 'Desde' / 'Hasta'), label=mesLabel(mes), minYear=2026, maxYear=año del mes en curso; Desde: isMonthEnabled ∈ [2026-07, hasta], canPrev=desde>2026-07, canNext=desde<hasta; Hasta: isMonthEnabled ∈ [desde, mes en curso], canPrev=hasta>desde, canNext=hasta<mes en curso. Los meses futuros nunca se eligen en Hasta: solo entran por el toggle. Checkbox 'Incluir proyección' con ayuda title='Suma los próximos 3 meses con lo ya reservado y gastos estimados'; disabled + texto text-xs slate-400 'Solo si Hasta es el mes en curso' cuando hasta < mes en curso. Si el usuario baja Hasta por debajo del mes en curso con la proyección prendida, la proyección se apaga."
+    },
+    {
+      "component": "MesPicker (components/ui/mes-picker.tsx, existente, sin cambios)",
       "children": [],
-      "props": ["label=mesLabel(mes)", "minYear=2026", "maxYear=año de (mes en curso + 3)", "canPrev=mes > 2026-07", "canNext=mes < mes en curso + 3", "isMonthEnabled=dentro de [2026-07, mes en curso + 3]", "isMonthActive", "onSelectMonth/onPrev/onNext → router.replace(`?mes=...`)"],
+      "props": ["ver PeriodoSelector"],
       "states": ["idle", "abierto"]
     },
     {
-      "component": "KpiCard (components/tablero/KpiCard.tsx, nuevo — único componente visual nuevo además de los gráficos)",
+      "component": "KpiCard (components/tablero/KpiCard.tsx, nuevo)",
       "children": [],
-      "props": ["titulo: string", "valor: string (ya formateado; '—' si no calculable)", "detalle?: string (ej. '27 de 124 noches')", "tono?: 'neutro' | 'positivo' | 'negativo' (colorea solo el valor: slate-800 / emerald-600 / red-500)", "grande?: boolean (valor text-3xl en vez de text-xl, para Facturado)", "ayuda?: string (fórmula corta en title/tooltip nativo, ej. 'Fijos ÷ (tarifa − variable/noche) ÷ noches disponibles')"],
-      "states": ["con valor", "no calculable ('—', detalle text-slate-400 'sin datos suficientes')"]
+      "props": ["titulo: string", "valor: string (ya formateado; '—' si no calculable)", "porMes?: boolean (agrega sufijo ' / mes' al valor)", "total?: string (ej. 'USD 32.400 en el período'; text-xs text-slate-400, al lado del valor en sm+, debajo en mobile)", "detalle?: string (ej. '159 de 920 noches')", "tono?: 'neutro' | 'positivo' | 'negativo' (colorea solo el valor: slate-800 / emerald-600 / red-500)", "grande?: boolean (valor text-3xl en vez de text-xl, para Facturado)", "ayuda?: string (fórmula corta en title nativo, ej. 'Total del período ÷ 6 meses')"],
+      "states": ["con valor", "no calculable ('—', detalle text-slate-400 'sin datos suficientes')"],
+      "notes": "Para montos: número principal = promedio mensual con ' / mes'; total del período al lado en chico. Para ratios (Ocupación, Tarifa, Margen, Equilibrio, etc.) no lleva porMes ni total: el valor ya es del período."
     },
     {
       "component": "ResultadoSection (components/tablero/ResultadoSection.tsx)",
       "children": ["KpiCard ×5 (Facturado grande, Cobrado, Gastos, Resultado, Margen)", "MetaCard"],
-      "props": ["facturado", "facturadoLargo", "cobrado", "gastos", "resultado", "margen (number|null)", "promedioResultado", "mesesPromedio"],
-      "states": ["success", "mes sin movimientos (todos en USD 0; Margen '—'; texto text-xs text-slate-400 'Sin reservas ni gastos en este mes')", "mes futuro (Facturado = devengado de lo confirmado; Cobrado y Gastos suelen ser 0; nota 'Mes futuro: solo lo reservado hasta hoy')"],
-      "notes": "Resultado con tono positivo si > 0, negativo si < 0. Facturado lleva detalle 'de los cuales alquiler largo: USD X' solo si X > 0. Cobrado lleva ayuda 'Ingresos por fecha de pago'."
+      "props": ["promedios: { facturado, facturadoLargo, cobrado, gastos, resultado }", "totales: { facturado, facturadoLargo, cobrado, gastos, resultado }", "margen (number|null)", "meses: number (N)", "conProyeccion?: { promedios, totales, margen, mesesProyectados: number }"],
+      "states": ["success", "período sin movimientos (todos USD 0 / mes; Margen '—'; texto text-xs text-slate-400 'Sin reservas ni gastos en el período')", "con proyección (los KPIs muestran los valores REALES; debajo del hero una línea text-xs indigo-700 'Con proyección (N meses más): Facturado USD X / mes · Resultado USD Y / mes · Margen Z%')"],
+      "notes": "Título de sección: 'Resultado promedio por mes'. Resultado con tono positivo si > 0, negativo si < 0. Facturado lleva detalle 'de los cuales alquiler largo: USD X / mes' solo si X > 0. Cobrado lleva ayuda 'Ingresos por fecha de pago · no se proyecta'. Cada monto con total 'USD Y en el período'. Margen = resultado total / facturado total (no promedio de márgenes)."
     },
     {
       "component": "MetaCard (dentro de ResultadoSection, mismo archivo)",
-      "children": ["BarraAvance ×2 (mes / promedio)"],
-      "props": ["resultado", "meta=7500 (constante META_MENSUAL_USD en lib/tablero.ts: 1500 × 5 casas)", "promedioResultado", "mesesPromedio"],
-      "states": ["< 0 (barra vacía, % en red-500, 'Resultado negativo')", "0–99% (barra indigo-600 proporcional, 'Falta USD X')", "≥ 100% (barra llena emerald-500, '¡Meta cumplida!' en emerald-700, Falta USD 0, % puede superar 100)"],
-      "notes": "Título 'Meta: USD 7.500 / mes (USD 1.500 × 5 casas)'. BarraAvance = div h-2 rounded-full bg-slate-100 con hijo de width clamp(0..100)% — CSS puro, sin SVG. Segunda barra: 'Promedio jul–<mes>: USD X / mes'."
+      "children": ["BarraAvance ×1 (real) o ×2 (real / con proyección)"],
+      "props": ["resultadoPromedio", "meta=7500 (constante META_MENSUAL_USD en lib/tablero.ts: 1500 × 5 casas)", "meses (N)", "resultadoPromedioConProyeccion?", "mesesConProyeccion?"],
+      "states": ["< 0 (barra vacía, % en red-500, 'Resultado promedio negativo')", "0–99% (barra indigo-600 proporcional, 'Falta USD X / mes · USD Y en el período')", "≥ 100% (barra llena emerald-500, '¡Meta cumplida en promedio!' en emerald-700, Falta USD 0, % puede superar 100)", "con proyección (dos barras rotuladas 'Real (6 meses)' y 'Con proyección (8 meses)'; la de proyección con relleno rayado indigo, ver EvolucionSection)"],
+      "notes": "Título 'Meta: USD 7.500 / mes (USD 1.500 × 5 casas)'. Número principal 'USD X / mes' + '% de la meta'. Faltante: 'Falta USD max(0, 7.500 − X) / mes' y debajo text-xs 'USD (faltante × N) en el período'. BarraAvance = div h-2 rounded-full bg-slate-100 con hijo de width clamp(0..100)% — CSS puro, sin SVG; la variante proyección usa background-image: repeating-linear-gradient(45deg, …) en indigo-400/indigo-200."
     },
     {
       "component": "OperacionSection (components/tablero/OperacionSection.tsx)",
       "children": ["KpiCard ×4"],
       "props": ["ocupacion (number|null)", "nochesOcupadas", "nochesDisponibles", "tarifaPromedio (number|null)", "ingresoPorNocheDisponible (number|null)", "estadiaMediana (number|null)", "cantidadEstadias"],
-      "states": ["success", "sin estadías cortas en el mes (Ocupación 0% '0 de N noches', Tarifa/Mediana '—')"],
-      "notes": "Subtítulo de sección: 'Sin alquiler largo' (explica la exclusión). Mediana: entero o 1 decimal ('3 noches' / '3,5 noches'), detalle 'de N estadías que entran en el mes'."
+      "states": ["success", "sin estadías cortas en el período (Ocupación 0% '0 de N noches', Tarifa/Mediana '—')"],
+      "notes": "Subtítulo de sección: 'Del período · sin alquiler largo · sin meses proyectados'. Ratios con sumas del período (no promedio de ratios). Mediana: entero o 1 decimal ('3 noches' / '3,5 noches'), detalle 'de N estadías del período'."
     },
     {
       "component": "CostosSection (components/tablero/CostosSection.tsx)",
       "children": ["KpiCard ×5"],
-      "props": ["gastoFijo", "gastoVariable", "fijoPorNoche (number|null)", "costoEstadiaTipica (number|null)", "ocupacionEquilibrio (number|null)", "ocupacion (para comparar)"],
+      "props": ["gastoFijoPromedio", "gastoFijoTotal", "gastoVariablePromedio", "gastoVariableTotal", "fijoPorNoche (number|null)", "costoEstadiaTipica (number|null)", "ocupacionEquilibrio (number|null)", "ocupacion (para comparar)"],
       "states": ["success", "no calculable → '—' con detalle 'sin noches ocupadas' o 'tarifa ≤ costo variable por noche'"],
-      "notes": "Ocupación de equilibrio con detalle 'Hoy: X%' y tono positivo si ocupación ≥ equilibrio, negativo si menor. Gasto fijo con ayuda listando los rubros fijos; Gasto variable con 'limpieza, lavandería, comisión'."
+      "notes": "Gasto fijo y variable con ' / mes' + total del período. Ocupación de equilibrio con detalle 'Período: X%' y tono positivo si ocupación ≥ equilibrio, negativo si menor. Gasto fijo con ayuda listando los rubros fijos; Gasto variable con 'limpieza, lavandería, comisión'."
     },
     {
       "component": "FuturoSection (components/tablero/FuturoSection.tsx)",
       "children": ["ReservadoCard", "PorCobrarCard"],
       "props": ["reservado: { dias: 30|60|90, noches, usd, nochesLargo, usdLargo }[]", "deuda: { total, reservas: { id, huesped, entrada, salida, saldo }[] }", "aCobrar: { total, cantidad }"],
       "states": ["success", "sin reservas futuras ('Sin reservas confirmadas en los próximos 90 días')", "sin deuda ('Sin deudas de estadías terminadas', emerald-600 con ícono CheckCircle2)"],
-      "notes": "Subtítulo: 'Desde hoy (DD/MM), independiente del mes elegido'. ReservadoCard: tabla de 3 filas (30/60/90 días · noches · USD), y debajo text-xs 'incluye alquiler largo: N noches / USD X' si aplica. PorCobrarCard: dos KpiCard (Deuda en tono negativo si > 0, A cobrar neutro) + lista de deuda ordenada por saldo desc, cada fila Link a /reservas/<id>; si hay más de 5, muestra 5 + botón 'Ver todas (N)' que expande in-place."
+      "notes": "Sin cambios respecto de v1 salvo el texto. Subtítulo: 'Desde hoy (DD/MM), independiente del período'. ReservadoCard: tabla de 3 filas (30/60/90 días · noches · USD), y debajo text-xs 'incluye alquiler largo: N noches / USD X' si aplica. PorCobrarCard: dos KpiCard (Deuda en tono negativo si > 0, A cobrar neutro) + lista de deuda ordenada por saldo desc, cada fila Link a /reservas/<id>; si hay más de 5, muestra 5 + botón 'Ver todas (N)' que expande in-place."
     },
     {
       "component": "EvolucionSection (components/tablero/EvolucionSection.tsx)",
       "children": ["GraficoResultado", "GraficoOcupacion", "GraficoGastosRubro"],
-      "props": ["serie: { mes, facturado, gastos, resultado, ocupacion, equilibrio, gastosPorCategoria, enCurso }[]", "mesElegido", "onSelectMes"],
-      "states": ["success", "un solo mes de datos (se grafica igual, barras centradas)", "mes elegido futuro (ningún mes resaltado; nota 'Los meses futuros no se grafican')"],
-      "notes": "Todos los gráficos: <svg viewBox='0 0 W H' className='w-full h-48 lg:h-56' role='img' aria-label='…'>, eje X con mesLabel abreviado (Jul, Ago…; año solo en enero o en el primer mes), 3-4 líneas de grilla horizontales slate-100 con etiqueta USD/% a la izquierda (text-[10px] fill-slate-400), cada barra con <title> nativo como tooltip ('Oct 2026 · Facturado USD 5.400'). Mes elegido: etiqueta del eje en font-semibold slate-700 y fondo de columna bg slate-50; mes en curso con barras al 60% de opacidad y '(en curso)' en el <title>. Click en una columna → onSelectMes. Leyenda HTML debajo del SVG (flex-wrap gap-3 text-xs, cuadradito de color + texto), no dentro del SVG, para que haga wrap en mobile. Escala Y: 0..max redondeado hacia arriba a un múltiplo 'lindo' (1k/2k/5k); si hay negativos (resultado), el eje incluye el mínimo y se dibuja la línea del 0 en slate-300."
+      "props": ["serie: { mes, facturado, gastos, resultado, ocupacion, equilibrio, gastosPorCategoria, enCurso, proyectado }[]", "promedios: { resultado, ocupacion, gastos }"],
+      "states": ["success", "período de un solo mes (se grafica igual, barras centradas; la línea de promedio coincide con el mes)"],
+      "notes": "Título 'Mes a mes' + subtítulo 'Contexto del período: la línea punteada es el promedio'. Todos los gráficos: <svg viewBox='0 0 W H' className='w-full h-48 lg:h-56' role='img' aria-label='…'>, eje X con mesLabel abreviado (Jul, Ago…; año solo en enero o en el primer mes), 3-4 líneas de grilla horizontales slate-100 con etiqueta USD/% a la izquierda (text-[10px] fill-slate-400), cada columna con <title> nativo como tooltip ('Oct 2026 · Facturado USD 5.400 · Gastos USD 3.100 · Resultado USD 2.300'). SIN onClick: tocar/hover solo muestra el tooltip; sin cursor-pointer ni resaltado de mes elegido. Línea horizontal de PROMEDIO DEL PERÍODO en cada gráfico: slate-500, stroke 1.5, stroke-dasharray 2 3, con etiqueta a la derecha 'Prom. 2.900'. MES EN CURSO: barras al 60% de opacidad, etiqueta del eje con '•' y '(en curso)' en el <title>. MESES PROYECTADOS: barras con relleno rayado (<pattern id='rayado-…' patternTransform='rotate(45)'> de líneas del mismo color sobre fondo blanco, borde del color a 1px), etiqueta del eje en italic slate-400, columna con fondo slate-50, una sola etiqueta 'proyección' arriba del bloque de meses proyectados y '(proyección: solo lo reservado + gastos estimados)' en el <title>. La línea de promedio con proyección prendida muestra el promedio CON proyección y la etiqueta dice 'Prom. c/proy.'. Leyenda HTML debajo del SVG (flex-wrap gap-3 text-xs, cuadradito de color + texto), incluye entradas 'en curso' (cuadrado opaco 60%) y 'proyección' (cuadrado rayado) solo si aplican. Escala Y: 0..max(valores, meta, promedio) redondeado hacia arriba a un múltiplo 'lindo' (1k/2k/5k); si hay negativos, el eje incluye el mínimo y se dibuja la línea del 0 en slate-300."
     },
     {
       "component": "GraficoResultado (dentro de EvolucionSection)",
       "children": [],
-      "props": ["serie", "meta=7500"],
+      "props": ["serie", "meta=7500", "promedioResultado"],
       "states": ["success"],
-      "notes": "Por mes: 2 barras agrupadas — Facturado (indigo-600) y Gastos (slate-300). Línea de Resultado (polyline emerald-600, stroke 2, puntos r=3; punto red-500 si el resultado del mes es negativo). Línea horizontal punteada de meta 7.500 (amber-500, stroke-dasharray 4 4) con etiqueta 'Meta 7.500' a la derecha."
+      "notes": "Por mes: 2 barras agrupadas — Facturado (indigo-600) y Gastos (slate-300). Línea de Resultado (polyline emerald-600, stroke 2, puntos r=3; punto red-500 si el resultado del mes es negativo; tramo hacia meses proyectados con stroke-dasharray 4 3). Línea horizontal de meta 7.500 (amber-500, stroke-dasharray 4 4, etiqueta 'Meta 7.500'). Línea horizontal de resultado promedio del período (slate-500, ver EvolucionSection, etiqueta 'Prom. X'). Así se ve qué meses quedan arriba y abajo del promedio y cuánto falta del promedio a la meta."
     },
     {
       "component": "GraficoOcupacion (dentro de EvolucionSection)",
       "children": [],
-      "props": ["serie"],
-      "states": ["success", "equilibrio no calculable en un mes (la línea se corta en ese mes, no se dibuja 0)"],
-      "notes": "Barras de Ocupación % (indigo-600; indigo-300 si está debajo del equilibrio de ese mes). Línea de Ocupación de equilibrio por mes (polyline amber-500 punteada). Eje Y 0..100% (o hasta max(equilibrio) si supera 100, redondeado a 10)."
+      "props": ["serie", "ocupacionPeriodo"],
+      "states": ["success", "equilibrio no calculable en un mes (la línea se corta en ese mes, no se dibuja 0)", "meses proyectados (columnas vacías con la etiqueta del eje en italic y texto 'sin dato' en el <title>: la ocupación es solo sobre meses reales)"],
+      "notes": "Barras de Ocupación % (indigo-600; indigo-300 si está debajo del equilibrio de ese mes). Línea de Ocupación de equilibrio por mes (polyline amber-500 punteada). Línea horizontal de ocupación del período (slate-500, 'Período X%'). Eje Y 0..100% (o hasta max(equilibrio) si supera 100, redondeado a 10)."
     },
     {
       "component": "GraficoGastosRubro (dentro de EvolucionSection)",
       "children": [],
-      "props": ["serie"],
-      "states": ["success", "mes sin gastos (columna vacía)"],
-      "notes": "Barra apilada por mes. Fijos abajo, variables arriba, separados por una línea blanca de 2px. Para que sea legible se limita a 8 segmentos: los 4 rubros fijos de mayor total en el período (escala indigo-800/700/500/300) + 'Otros fijos' (slate-400) y los 3 variables (limpieza amber-600, lavandería amber-400, comisión amber-200). Leyenda agrupada en dos renglones: 'Fijos: …' / 'Variables: …'. Labels con CATEGORIA_GASTO_LABEL; categoría desconocida cae en 'Otros fijos' (y además es alerta)."
+      "props": ["serie", "gastoPromedio"],
+      "states": ["success", "mes sin gastos (columna vacía)", "meses proyectados (una sola barra rayada 'Fijos estimados' slate-400 + 'Variables estimados' amber-400, sin desglose por rubro porque es estimación por regla)"],
+      "notes": "Barra apilada por mes. Fijos abajo, variables arriba, separados por una línea blanca de 2px. Máximo 8 segmentos: los 4 rubros fijos de mayor total en el período (escala indigo-800/700/500/300) + 'Otros fijos' (slate-400) y los 3 variables (limpieza amber-600, lavandería amber-400, comisión amber-200). Línea horizontal del gasto promedio mensual del período (slate-500, 'Prom. X'). Leyenda agrupada en dos renglones: 'Fijos: …' / 'Variables: …'. Labels con CATEGORIA_GASTO_LABEL; categoría desconocida cae en 'Otros fijos' (y además es alerta)."
     },
     {
       "component": "AlertasSection (components/tablero/AlertasSection.tsx)",
       "children": [],
       "props": ["alertas: { tipo: 'duplicado'|'recurrente_repetido'|'mes_sin_recurrente'|'adelanto_sin_resolver'|'monto_sin_usd'|'categoria_desconocida', fecha?, monto?, categoria?, reservaId?, descripcion, href }[]"],
       "states": ["con alertas", "sin alertas"],
-      "notes": "Encabezado con contador ('Alertas de datos (N)') y subtítulo 'Desde julio 2026 · no modifican los números'. Con alertas: tarjeta bg-amber-50 border-amber-200, lista divide-y divide-amber-100; cada fila: AlertTriangle amber-500 + etiqueta del tipo (text-xs font-medium amber-800) + descripción (fecha · categoría · USD) + link 'Corregir →' (text-indigo-600) a href. Agrupadas por tipo en el orden de business_rules ALERTA 1..6; si un tipo tiene más de 5, '+N más' expandible. Sin alertas: tarjeta bg-emerald-50 border-emerald-200 con CheckCircle2 emerald-500 'Sin alertas'. Va al final por jerarquía, pero si hay alertas el encabezado de la página muestra un link chico 'N alertas de datos ↓' (amber-700, ancla #alertas) para que no pasen desapercibidas en mobile."
+      "notes": "Sin cambios respecto de v1. Encabezado con contador ('Alertas de datos (N)') y subtítulo 'Desde julio 2026 · independiente del período · no modifican los números'. Con alertas: tarjeta bg-amber-50 border-amber-200, lista divide-y divide-amber-100; cada fila: AlertTriangle amber-500 + etiqueta del tipo (text-xs font-medium amber-800) + descripción (fecha · categoría · USD) + link 'Corregir →' (text-indigo-600) a href. Agrupadas por tipo en el orden de business_rules ALERTA 1..6; si un tipo tiene más de 5, '+N más' expandible. Sin alertas: tarjeta bg-emerald-50 border-emerald-200 con CheckCircle2 emerald-500 'Sin alertas'. Si hay alertas, el encabezado de la página muestra un link chico 'N alertas de datos ↓' (amber-700, ancla #alertas)."
     }
   ],
   "validations_per_step": {
     "step_1": [
-      "Parámetro ?mes: debe cumplir /^\\d{4}-(0[1-9]|1[0-2])$/ y estar dentro de [2026-07, mes en curso + 3]. Si falta, es inválido o está fuera de rango → se usa el mes en curso y se reemplaza la URL (router.replace) sin agregar historial. Nunca se muestra error por esto.",
+      "?desde: debe cumplir /^\\d{4}-(0[1-9]|1[0-2])$/ y estar en [2026-07, mes en curso]; si falta, es inválido o está fuera de rango → 2026-07.",
+      "?hasta: mismo formato, en [desde, mes en curso]; si falta, es inválido, fuera de rango o < desde → mes en curso.",
+      "?proy: solo '1' = prendido; cualquier otro valor o ausente = apagado. Si hasta < mes en curso, se ignora (apagado).",
+      "Si algún parámetro se corrigió, se reemplaza la URL (router.replace) sin agregar historial; los parámetros en default se omiten (URL limpia /tablero). Nunca se muestra error por esto.",
       "Mes en curso y 'hoy' se calculan con hoyISO() de lib/dates.ts (mismo criterio de zona horaria que el resto de la app).",
       "/api/tablero-data responde 401 si no hay sesión (middleware ya protege la ruta) y 500 con { error } si falla Supabase; la página muestra el estado de error de step 3 con ese mensaje."
     ],
     "step_2": [
+      "Desde ≤ Hasta siempre: los MesPicker deshabilitan los meses que lo romperían (no hay mensaje de error porque no se puede llegar a un estado inválido).",
+      "N (divisor del promedio) = cantidad de meses calendario del rango, incluyendo meses sin movimientos; nunca 0 (el rango mínimo es 1 mes).",
       "Ningún valor mostrado puede ser NaN, Infinity o negativo cuando no tiene sentido: todo cociente con denominador 0 (o tarifa ≤ variable por noche en equilibrio) → null → '—' (US-04).",
+      "Ratios del período nunca incluyen meses proyectados; el cobrado nunca se proyecta. Lo proyectado siempre se muestra aparte y rotulado 'proyección', nunca mezclado con el promedio real.",
       "Los montos con monto_usd null no suman y se listan como ALERTA 5; las categorías fuera de CategoriaGasto se tratan como fijas y se listan como ALERTA 6.",
       "Gráficos: si todos los valores de la serie son 0, la escala Y usa un máximo mínimo (USD 1.000 / 100%) para no dividir por 0.",
-      "El cambio de mes no vuelve a pedir datos ni muestra loader; Futuro, Por cobrar y Alertas no cambian con el mes."
+      "Cambiar el período o la proyección no vuelve a pedir datos ni muestra loader; Lo que viene, Por cobrar y Alertas no cambian con el período."
     ],
     "step_3": [
       "Reintentar vuelve a hacer el fetch y muestra el loader; los datos parciales nunca se muestran (todo o error)."
@@ -170,17 +199,27 @@
   },
   "textos": {
     "titulo": "Tablero",
-    "secciones": ["Resultado del mes", "Operación", "Costos", "Lo que viene", "Evolución desde julio 2026", "Alertas de datos"],
+    "periodo": {
+      "presets": ["Desde julio 2026", "Últimos 6 meses", "Últimos 12 meses"],
+      "desde": "Desde", "hasta": "Hasta", "proyeccion": "Incluir proyección",
+      "leyenda": "{Desde} – {Hasta} · promedio de {N} meses",
+      "leyenda_proyeccion": " · incluye {M} meses proyectados",
+      "aviso_en_curso": "{Mes} en curso: cuenta como mes entero y sus gastos pueden estar incompletos"
+    },
+    "secciones": ["Resultado promedio por mes", "Operación", "Costos", "Lo que viene", "Mes a mes", "Alertas de datos"],
     "kpis": {
       "facturado": "Facturado", "cobrado": "Cobrado", "gastos": "Gastos", "resultado": "Resultado", "margen": "Margen",
       "ocupacion": "Ocupación", "tarifa": "Tarifa promedio por noche", "revpar": "Ingreso por noche disponible", "mediana": "Estadía mediana",
       "fijo": "Gasto fijo", "variable": "Gasto variable", "fijo_noche": "Fijo por noche ocupada", "costo_estadia": "Costo de una estadía típica", "equilibrio": "Ocupación de equilibrio",
       "deuda": "Deuda (estadías terminadas)", "a_cobrar": "A cobrar (en curso y futuras)"
-    }
+    },
+    "formato_monto": "USD 5.400 / mes · USD 32.400 en el período"
   },
   "fuera_de_diseño": [
-    "Nada por casa, nada editable, sin exportar, sin rango libre (solo mes) — ver out_of_scope de po-output.json.",
+    "Nada por casa, nada editable, sin exportar — ver out_of_scope de po-output.json.",
+    "Sin pestañas ni selector de un mes suelto; sin drill-down a un mes desde los gráficos; sin comparar dos períodos lado a lado; sin rangos por días/semanas.",
     "Sin skeletons por sección: un solo loader de página (los datos llegan en un fetch). Sin animaciones en gráficos.",
-    "Sin tooltips custom: se usa <title> nativo de SVG y el atributo title en KpiCard."
+    "Sin tooltips custom: se usa <title> nativo de SVG y el atributo title en KpiCard.",
+    "Sin componente Switch nuevo: 'Incluir proyección' es un checkbox nativo como en los FiltrosModal."
   ]
 }
