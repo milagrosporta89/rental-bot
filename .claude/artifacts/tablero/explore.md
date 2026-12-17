@@ -64,4 +64,6 @@ Sin equivalente en el bot.
 1. ¿El alquiler largo se detecta por regla (estadías de 28 noches o más) en vez de marcar la reserva de Osses a mano?
 2. ¿La meta es USD 1.500 limpios × casas de alquiler corto (hoy 4 → USD 6.000/mes), o × 5 casas?
 
-Respuestas de Mili: _(pendiente — si no responde, se usan las propuestas: regla ≥ 28 noches; meta × casas de alquiler corto)_
+Respuestas de Mili (2026-12-17):
+1. Sí: alquiler largo = estadía de **28 noches o más** (regla, sin hardcodear la reserva 57).
+2. Meta = **USD 1.500 limpios por casa, sin importar si es alquiler corto o largo** → 5 casas = **USD 7.500/mes** de resultado global.

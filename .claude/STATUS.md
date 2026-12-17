@@ -4,6 +4,12 @@ Entradas nuevas arriba. No se borran las viejas.
 
 ---
 
+## 2026-12-17 — tablero (setup) · Rama: `claude/intelligent-albattani-2a0ul2`
+
+**Arranca el pipeline de `tablero`** (tablero global del negocio en `/tablero`, sin equivalente en el bot). `/explore tablero` hecho y aprobado por Mili → `.claude/artifacts/tablero/explore.md` (alquiler largo = estadía ≥ 28 noches; meta USD 1.500 limpios por casa, 5 casas = USD 7.500/mes). Se trabaja en la rama de la sesión (`claude/intelligent-albattani-2a0ul2`) en vez de `feature/tablero-ui`, porque el entorno solo permite pushear a esa rama.
+
+---
+
 ## 2026-07-23 — Metodología de agentes + fix de bug · Rama: `master`
 
 **Adaptado el framework de agentes de narci-bot** (`metodologia-agentes`, ver skill del mismo nombre): creados `.claude/POLITICAS.md` (registro de decisiones ya tomadas por Mili, para no repreguntarlas) y `.claude/BUGS.md` (registro de bugs abierto/cerrado, separado de este log). `CONTEXT.md` y `PIPELINE.md` actualizados para que los gates consulten `POLITICAS.md` antes de preguntar y que los bugs se registren en `BUGS.md`, no acá. Se taggearon con `*(ver POLITICAS.md/BUGS.md)*` las entradas históricas de este archivo que ya quedaron consolidadas en los registros nuevos, sin borrar el detalle original.
