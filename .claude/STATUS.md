@@ -4,6 +4,12 @@ Entradas nuevas arriba. No se borran las viejas.
 
 ---
 
+## 2026-12-17 — tablero (Designer) · Rama: `claude/intelligent-albattani-2a0ul2`
+
+PO aprobado por Mili. Fase Designer completada → `.claude/artifacts/tablero/designer-output.json` (commit 77a79d9): página única `/tablero` con `?mes=`, secciones Resultado+meta → Operación → Costos → Lo que viene → Gráficos SVG → Alertas; un fetch a `/api/tablero-data` + cálculos en `lib/tablero.ts`; componentes nuevos solo `KpiCard` y 3 gráficos. Esperando aprobación de Mili para pasar a Developer.
+
+---
+
 ## 2026-12-17 — tablero (PO) · Rama: `claude/intelligent-albattani-2a0ul2`
 
 Fase PO completada → `.claude/artifacts/tablero/po-output.json` (commit 1d82d86): 7 user stories, filtro único por mes (default mes en curso), fórmulas de cada indicador, alquiler largo ≥ 28 noches como línea aparte, meta USD 7.500/mes, 6 tipos de alerta. Esperando aprobación de Mili para pasar a Designer.
