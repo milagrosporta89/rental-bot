@@ -4,6 +4,12 @@ Entradas nuevas arriba. No se borran las viejas.
 
 ---
 
+## 2026-12-17 — tablero (PO) · Rama: `claude/intelligent-albattani-2a0ul2`
+
+Fase PO completada → `.claude/artifacts/tablero/po-output.json` (commit 1d82d86): 7 user stories, filtro único por mes (default mes en curso), fórmulas de cada indicador, alquiler largo ≥ 28 noches como línea aparte, meta USD 7.500/mes, 6 tipos de alerta. Esperando aprobación de Mili para pasar a Designer.
+
+---
+
 ## 2026-12-17 — tablero (setup) · Rama: `claude/intelligent-albattani-2a0ul2`
 
 **Arranca el pipeline de `tablero`** (tablero global del negocio en `/tablero`, sin equivalente en el bot). `/explore tablero` hecho y aprobado por Mili → `.claude/artifacts/tablero/explore.md` (alquiler largo = estadía ≥ 28 noches; meta USD 1.500 limpios por casa, 5 casas = USD 7.500/mes). Se trabaja en la rama de la sesión (`claude/intelligent-albattani-2a0ul2`) en vez de `feature/tablero-ui`, porque el entorno solo permite pushear a esa rama.
